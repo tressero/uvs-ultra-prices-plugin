@@ -27,8 +27,11 @@ const PRODUCTS = {
 
 const PRICES = {
   results: [
-    { productId: 1, midPrice: 1.75, marketPrice: 1.5, lowPrice: 1 },
-    { productId: 2, midPrice: 610, marketPrice: 620.48, lowPrice: 600 },
+    { productId: 1, midPrice: 1.75, marketPrice: 1.5, lowPrice: 1, subTypeName: 'Normal' },
+    // The same product is also sold as a foil printing. It is cheaper and comes
+    // later in the feed, so the plain printing only wins if the sync says so.
+    { productId: 1, midPrice: 0.5, marketPrice: 0.4, lowPrice: 0.25, subTypeName: 'Foil' },
+    { productId: 2, midPrice: 610, marketPrice: 620.48, lowPrice: 600, subTypeName: 'Normal' },
   ],
 };
 
@@ -82,7 +85,7 @@ describe('syncCatalog', () => {
 
     const meta = await kv.get('meta', 'json');
     expect(meta).toMatchObject({ stamp: STAMP, products: 2 });
-    expect(meta.groups['24191']).toEqual({ name: group.name, count: 2, stamp: STAMP, schema: 3 });
+    expect(meta.groups['24191']).toEqual({ name: group.name, count: 2, stamp: STAMP, schema: 4 });
   });
 
   it('does nothing when the source has not rebuilt since the last sync', async () => {

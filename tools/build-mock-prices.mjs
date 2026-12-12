@@ -11,6 +11,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { groupPriceRows, pickPriceRow } from '../shared/prices.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = '/tmp/opencode/tcgcsv';
@@ -44,13 +45,13 @@ for (const groupId of groupIds) {
     cachedJson(`https://tcgcsv.com/tcgplayer/${CATEGORY}/${groupId}/products`),
     cachedJson(`https://tcgcsv.com/tcgplayer/${CATEGORY}/${groupId}/prices`),
   ]);
-  const priceOf = new Map(prices.results.map((p) => [p.productId, p]));
+  const priceOf = groupPriceRows(prices.results);
 
   const rows = [];
   for (const product of products.results) {
     if (!product.name) continue;
     const extended = product.extendedData || [];
-    const price = priceOf.get(product.productId);
+    const price = pickPriceRow(priceOf.get(product.productId));
     const numberField = extended.find((e) => e.name === 'Number');
     const rarityField = extended.find((e) => e.name === 'Rarity');
     rows.push({

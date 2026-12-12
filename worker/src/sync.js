@@ -10,11 +10,12 @@
  *   group:<groupId> -> { name, products: [{ id, name, number, rarity, mid, market, low }] }
  */
 import setMap from '../../data/set-map.json';
+import { groupPriceRows, pickPriceRow } from '../../shared/prices.js';
 
 const GROUP_PREFIX = 'group:';
 const META_KEY = 'meta';
-/** Bump when the stored shape changes; every group is refetched on mismatch. */
-const SCHEMA = 3;
+/** Bump when the stored shape or its source selection changes; every group is refetched on mismatch. */
+const SCHEMA = 4;
 const REQUEST_GAP_MS = 150; // tcgcsv: "include a time.sleep(100ms) in your update loop"
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -46,12 +47,14 @@ async function fetchJson(url, userAgent) {
 
 /** Keep only what the quote endpoint needs; the source rows are ~10x larger. */
 function buildGroup(group, products, prices) {
-  const priceOf = new Map(prices.results.map((row) => [row.productId, row]));
+  // One product can have several price rows (Normal and Foil); choose once so
+  // the stored price never depends on the order of the feed.
+  const priceOf = groupPriceRows(prices.results);
   const rows = [];
   for (const product of products.results) {
     if (!product.name) continue;
     const extended = product.extendedData || [];
-    const price = priceOf.get(product.productId);
+    const price = pickPriceRow(priceOf.get(product.productId));
     const number = extended.find((entry) => entry.name === 'Number');
     const rarity = extended.find((entry) => entry.name === 'Rarity');
     rows.push({
